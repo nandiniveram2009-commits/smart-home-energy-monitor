@@ -1,0 +1,140 @@
+homeassistant:
+  name: Smart Home Energy Lab
+  unit_system: metric
+  currency: INR
+  time_zone: Asia/Kolkata
+
+default_config:
+
+automation: !include automations.yaml
+
+# Helpers for cycle detection and configurable peak alert threshold
+input_boolean:
+  washer_running:
+    name: Washing Machine Running
+    icon: mdi:washing-machine
+
+input_number:
+  peak_va_limit:
+    name: Peak VA Alert Limit
+    min: 500
+    max: 10000
+    step: 100
+    initial: 3400
+    unit_of_measurement: VA
+    icon: mdi:flash-alert
+
+# Energy Dashboard Notes:
+# 1. Settings -> System -> General -> ensure Currency is INR.
+# 2. Settings -> Dashboards -> Energy -> Add Consumption (main) or Individual Devices (c1..c4).
+# 3. Select sensor.circuit_1_energy .. sensor.circuit_4_energy (device_class: energy, state_class: total_increasing).
+
+mqtt:
+  sensor:
+    # -------- Circuit 1 (e.g., Fridge / Kitchen) --------
+    - name: "Circuit 1 Power (VA)"
+      unique_id: "energy_node1_c1_va"
+      state_topic: "home/energy/node1/c1"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.apparent_w | float }}"
+      unit_of_measurement: "VA"
+      device_class: apparent_power
+      state_class: measurement
+    - name: "Circuit 1 Current"
+      unique_id: "energy_node1_c1_a"
+      state_topic: "home/energy/node1/c1"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.Irms | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+    - name: "Circuit 1 Energy"
+      unique_id: "energy_node1_c1_wh"
+      state_topic: "home/energy/node1/c1"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.wh_total | float }}"
+      unit_of_measurement: "Wh"
+      suggested_unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+
+    # -------- Circuit 2 (e.g., Air Conditioner) --------
+    - name: "Circuit 2 Power (VA)"
+      unique_id: "energy_node1_c2_va"
+      state_topic: "home/energy/node1/c2"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.apparent_w | float }}"
+      unit_of_measurement: "VA"
+      device_class: apparent_power
+      state_class: measurement
+    - name: "Circuit 2 Current"
+      unique_id: "energy_node1_c2_a"
+      state_topic: "home/energy/node1/c2"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.Irms | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+    - name: "Circuit 2 Energy"
+      unique_id: "energy_node1_c2_wh"
+      state_topic: "home/energy/node1/c2"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.wh_total | float }}"
+      unit_of_measurement: "Wh"
+      suggested_unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+
+    # -------- Circuit 3 (e.g., Standby / Entertainment / Router) --------
+    - name: "Circuit 3 Power (VA)"
+      unique_id: "energy_node1_c3_va"
+      state_topic: "home/energy/node1/c3"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.apparent_w | float }}"
+      unit_of_measurement: "VA"
+      device_class: apparent_power
+      state_class: measurement
+    - name: "Circuit 3 Current"
+      unique_id: "energy_node1_c3_a"
+      state_topic: "home/energy/node1/c3"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.Irms | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+    - name: "Circuit 3 Energy"
+      unique_id: "energy_node1_c3_wh"
+      state_topic: "home/energy/node1/c3"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.wh_total | float }}"
+      unit_of_measurement: "Wh"
+      suggested_unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+
+    # -------- Circuit 4 (e.g., Washing Machine) --------
+    - name: "Circuit 4 Power (VA)"
+      unique_id: "energy_node1_c4_va"
+      state_topic: "home/energy/node1/c4"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.apparent_w | float }}"
+      unit_of_measurement: "VA"
+      device_class: apparent_power
+      state_class: measurement
+    - name: "Circuit 4 Current"
+      unique_id: "energy_node1_c4_a"
+      state_topic: "home/energy/node1/c4"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.Irms | float }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+    - name: "Circuit 4 Energy"
+      unique_id: "energy_node1_c4_wh"
+      state_topic: "home/energy/node1/c4"
+      availability_topic: "home/energy/node1/status"
+      value_template: "{{ value_json.wh_total | float }}"
+      unit_of_measurement: "Wh"
+      suggested_unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
