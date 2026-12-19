@@ -1,0 +1,195 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "VA",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1500 },
+              { "color": "red", "value": 3400 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "query": "from(bucket: \"energy\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"energy\" and (r._field == \"apparent_w\" or r._field == \"active_w\"))\n  |> group(columns: [\"circuit\"])\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "title": "Now — Apparent / Active Power (VA / W)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "amp",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "orange", "value": 10 },
+              { "color": "red", "value": 15 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "query": "from(bucket: \"energy\")\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"Irms\")\n  |> group(columns: [\"circuit\"])\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "title": "Now — RMS Current (A)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "VA",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 120 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "targets": [
+        {
+          "query": "import \"date\"\nimport \"timezone\"\noption location = timezone.fixed(offset: 5h30m)\n\nfrom(bucket: \"energy\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"apparent_w\")\n  |> filter(fn: (r) => date.hour(t: r._time) >= 0 and date.hour(t: r._time) < 5)\n  |> group(columns: [\"circuit\"])\n  |> quantile(q: 0.05, method: \"estimate_tdigest\")",
+          "refId": "A"
+        }
+      ],
+      "title": "Standby Baseline (00:00–05:00 IST Min)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "VA",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 18,
+            "thresholdsStyle": { "mode": "area" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "transparent", "value": null },
+              { "color": "rgba(255, 165, 0, 0.25)", "value": 2000 },
+              { "color": "rgba(255, 0, 0, 0.25)", "value": 3400 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 6 },
+      "id": 4,
+      "targets": [
+        {
+          "query": "import \"date\"\nimport \"timezone\"\noption location = timezone.fixed(offset: 5h30m)\n\npower = from(bucket: \"energy\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"apparent_w\")\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> group(columns: [\"circuit\"])\n\npeak_band = from(bucket: \"energy\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"apparent_w\")\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({ r with _value: if date.hour(t: r._time) >= 18 and date.hour(t: r._time) < 22 then 4000.0 else 0.0, _field: \"Peak_Hours_18_22_IST\", circuit: \"PeakWindow\" }))\n  |> group(columns: [\"circuit\"])\n\nunion(tables: [power, peak_band])",
+          "refId": "A"
+        }
+      ],
+      "title": "Last 24h Power Profile & Peak-Hour Band (18:00–22:00 IST)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": {
+        "defaults": { "unit": "kwatth", "decimals": 2 },
+        "overrides": [
+          {
+            "matcher": { "id": "byRegexp", "options": ".*Cost_INR.*" },
+            "properties": [
+              { "id": "unit", "value": "currencyINR" },
+              { "id": "custom.axisPlacement", "value": "right" }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 15 },
+      "id": 5,
+      "targets": [
+        {
+          "query": "import \"timezone\"\noption location = timezone.fixed(offset: 5h30m)\n\ndaily_kwh = from(bucket: \"energy\")\n  |> range(start: -14d)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"wh_total\")\n  |> group(columns: [\"circuit\"])\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> map(fn: (r) => ({ r with _value: r._value / 1000.0, _field: \"kWh\" }))\n\ncost_inr = daily_kwh\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> map(fn: (r) => ({ r with _value: r._value * ${tariff_inr}, _field: \"Total_Cost_INR\", circuit: \"Cost_INR\" }))\n\nunion(tables: [daily_kwh, cost_inr])",
+          "refId": "A"
+        }
+      ],
+      "title": "Daily kWh per Circuit & Total Cost Overlay (₹/kWh)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influxdb-energy" },
+      "fieldConfig": { "defaults": { "unit": "kwatth", "decimals": 2 } },
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 15 },
+      "id": 6,
+      "options": { "displayMode": "gradient", "orientation": "horizontal" },
+      "targets": [
+        {
+          "query": "from(bucket: \"energy\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"energy\" and r._field == \"wh_total\")\n  |> group(columns: [\"circuit\"])\n  |> difference(nonNegative: true)\n  |> sum()\n  |> map(fn: (r) => ({ r with _value: r._value / 1000.0 }))",
+          "refId": "A"
+        }
+      ],
+      "title": "Per-Circuit Comparison (Last 24h kWh)",
+      "type": "bargauge"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["iot", "energy", "esp32", "mqtt"],
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "6.5", "value": "6.5" },
+        "label": "Tariff (₹/kWh)",
+        "name": "tariff_inr",
+        "query": "6.5",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timezone": "Asia/Kolkata",
+  "title": "Smart Home Energy Monitoring",
+  "uid": "smart-home-energy-v1",
+  "version": 1
+}
