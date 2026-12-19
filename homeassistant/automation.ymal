@@ -1,0 +1,86 @@
+- id: high_standby_power_overnight
+  alias: "Energy: High Standby Power Overnight"
+  description: "Notify if Circuit 3 standby load exceeds 120 VA for 30 min between 00:00 and 05:00"
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.circuit_3_power_va
+      above: 120
+      for: "00:30:00"
+    - trigger: time
+      at: "00:30:00"
+  conditions:
+    - condition: time
+      after: "00:00:00"
+      before: "05:00:00"
+    - condition: numeric_state
+      entity_id: sensor.circuit_3_power_va
+      above: 120
+  actions:
+    - action: notify.mobile_app_phone
+      data:
+        title: "High Overnight Standby Load"
+        message: "Circuit 3 drawing {{ states('sensor.circuit_3_power_va') }} VA (>120 VA) overnight. Check chargers/TV boxes."
+
+- id: washing_machine_cycle_complete
+  alias: "Appliance: Washing Machine Cycle Complete"
+  description: "Latch when load >150 VA, notify when power drops below 5 W/VA for 3 min"
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      id: started
+      entity_id: sensor.circuit_4_power_va
+      above: 150
+      for: "00:01:00"
+    - trigger: numeric_state
+      id: finished
+      entity_id: sensor.circuit_4_power_va
+      below: 5
+      for: "00:03:00"
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: started
+            - condition: state
+              entity_id: input_boolean.washer_running
+              state: "off"
+          sequence:
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.washer_running
+        - conditions:
+            - condition: trigger
+              id: finished
+            - condition: state
+              entity_id: input_boolean.washer_running
+              state: "on"
+          sequence:
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.washer_running
+            - action: notify.mobile_app_phone
+              data:
+                title: "Washing Machine Done"
+                message: "Wash cycle completed (power < 5 W for 3 min)."
+
+- id: peak_va_limit_alert
+  alias: "Safety: Peak VA Limit Crossed"
+  description: "Alert when total monitored VA crosses configurable input_number.peak_va_limit"
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >
+        {{ (states('sensor.circuit_1_power_va') | float(0)
+          + states('sensor.circuit_2_power_va') | float(0)
+          + states('sensor.circuit_3_power_va') | float(0)
+          + states('sensor.circuit_4_power_va') | float(0))
+          > (states('input_number.peak_va_limit') | float(3400)) }}
+      for: "00:00:20"
+  actions:
+    - action: notify.mobile_app_phone
+      data:
+        title: "Peak Power Limit Exceeded"
+        message: >
+          Total load exceeded {{ states('input_number.peak_va_limit') }} VA limit!
+          AC: {{ states('sensor.circuit_2_power_va') }} VA.
