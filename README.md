@@ -68,3 +68,9 @@ flowchart LR
 └── simulator/
     ├── requirements.txt
     └── simulator.py
+
+## Authors
+
+* **GitHub:** [nandiniverma2009](https://github.com)
+* **LinkedIn:** [NandiniVerma](https://linkedin.com)
+
