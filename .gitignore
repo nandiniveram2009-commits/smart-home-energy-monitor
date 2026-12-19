@@ -1,0 +1,28 @@
+# Secrets & local configs
+.env
+firmware/include/config.h
+docker/mosquitto/config/pwfile
+
+# PlatformIO build artifacts
+firmware/.pio/
+firmware/.vscode/
+
+# Docker runtime & backup data
+docker/mosquitto/data/
+docker/mosquitto/log/
+docker/influxdb/data/
+docker/grafana/data/
+homeassistant/.storage/
+homeassistant/*.db*
+homeassistant/*.log*
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
